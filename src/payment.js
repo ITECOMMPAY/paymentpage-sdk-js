@@ -1,5 +1,29 @@
 const signer = require('./signer');
 
+function removeSemicolons(value) {
+  if (typeof value === 'string') {
+    return value.replace(/;/g, '');
+  }
+  if (Array.isArray(value)) {
+    return value.map(removeSemicolons);
+  }
+  if (value !== null && typeof value === 'object') {
+    const result = {};
+    Object.keys(value).forEach((key) => {
+      result[removeSemicolons(key)] = removeSemicolons(value[key]);
+    });
+    return result;
+  }
+  return value;
+}
+
+function toQueryString(params) {
+  return Object
+    .keys(params)
+    .map(key => `${key}=${encodeURIComponent(params[key])}`)
+    .join('&');
+}
+
 /**
  * Payment Object
  * @link https://developers.ecommpay.com/en/en_PP_Parameters.html
@@ -101,27 +125,24 @@ class Payment {
   }
 
   /**
-   * GET query string
+   * GET query string. Semicolons are removed from parameter names and values
    *
    * @returns {string} Query string
    */
   getQueryString() {
-    return Object
-      .keys(this.params)
-      .map(key => `${key}=${encodeURIComponent(this.params[key])}`)
-      .join('&');
+    return toQueryString(removeSemicolons(this.params));
   }
 
   /**
-   * Get full URL
+   * Get full URL. Semicolons are removed from parameter names and values
    *
    * @returns {string} URL for payment terminal
    */
   getUrl() {
-    const signature = signer(this.params, this.salt);
-    const params = this.getQueryString();
+    const params = removeSemicolons(this.params);
+    const signature = signer(params, this.salt);
 
-    return `${this.baseURI}/payment?${params}&signature=${encodeURIComponent(signature)}`;
+    return `${this.baseURI}/payment?${toQueryString(params)}&signature=${encodeURIComponent(signature)}`;
   }
 
   /**
