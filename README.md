@@ -39,6 +39,9 @@ const url = e.getUrl();
 
 Now your can render payment `url` somewhere on your checkout page.
 
+Note that `getUrl()` removes `;` from parameter names and values:
+`paymentId` `A;1` is sent as `A1`, and callbacks will contain `A1`.
+
 #### Receive callback from Ecommpay
 
 Example with [Express](http://expressjs.com):

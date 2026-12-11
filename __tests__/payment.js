@@ -161,6 +161,27 @@ test('Test ECP.getQueryString with operation type', () => {
   expect(payment.getQueryString()).toBe('project_id=121&interface_type=%7B%22id%22%3A22%7D&operation_type=auth');
 });
 
+test('Test ECP.getQueryString removes semicolons from names and values', () => {
+  const payment = new Payment(121, 'secret', { 'payment_;description': 'Order;123;' }, 'http://baseurl');
+
+  expect(payment.getQueryString()).toBe('project_id=121&interface_type=%7B%22id%22%3A22%7D&payment_description=Order123');
+});
+
+test('Test ECP.getUrl signs params without semicolons', () => {
+  const payment = new Payment(121, 'secret', { payment_description: 'Order;123', list: ['a;b', { 'c;': 'd;' }] }, 'http://baseurl');
+  const withoutSemicolons = new Payment(121, 'secret', { payment_description: 'Order123', list: ['ab', { c: 'd' }] }, 'http://baseurl');
+
+  expect(payment.getUrl()).toBe(withoutSemicolons.getUrl());
+});
+
+test('Test param injected via semicolon is not covered by signature', () => {
+  const getSignature = payment => payment.getUrl().split('&signature=').pop();
+  const injected = new Payment(121, 'secret', { payment_currency: 'USD;payment_description:free' });
+  const forged = new Payment(121, 'secret', { payment_currency: 'USD', payment_description: 'free' });
+
+  expect(getSignature(injected)).not.toBe(getSignature(forged));
+});
+
 test('Test ECP.getQueryString with card operation type', () => {
   const payment = new Payment(121, 'secret', {}, 'http://baseurl');
 
